@@ -32,6 +32,10 @@ test("the package exports its public surface through the exports map", () => {
     "retryAfterSeconds",
     "humanizeWait",
     "rateLimitMessage",
+    // input
+    "PROMPT_TEXT_MAX_CHARS",
+    "fitPromptText",
+    "explainInputIssues",
     // fair-share
     "fairShare",
     "utcDayElapsed",

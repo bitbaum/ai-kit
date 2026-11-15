@@ -7,6 +7,8 @@ Application adoption and deployment evidence are tracked separately.
 
 ## Unreleased
 
+- **A brief is fitted, never refused; a refusal says what to change** (`input`). On 15 Nov 2026 a pasted chat (~1,500 characters) in OrangeCat's "What would you like to write about?" box answered "Invalid request": the route capped the topic at 300 characters and replied with the bare phrase. `fitPromptText(text, max = PROMPT_TEXT_MAX_CHARS)` keeps text whole when it fits (12,000 characters by default) and otherwise keeps its beginning and end around a marker saying how much was left out. `explainInputIssues(issuesOrZodError, { labels, input })` turns validation issues (zod v3/v4 or alike) into sentences naming the field, its length, the limit and the fix, and never returns a bare "Invalid request".
+
 ## 1.30.0
 
 - **What the paid calls cost.** `PRICE_LIST` (`src/prices.ts`): USD per 1M tokens for the paid models the fleet may call (OpenAI embeddings, xAI Grok, Google Gemini, Anthropic Claude), each row naming the vendor page it was read from and the day (2026-11-15). `priceOf`, `costOf`. `summariseUsage` tallies gain `costUSD` (paid, platform-key, answered calls priced from their logged tokens) and `unpriced` (paid answered calls with no price or no token count: said, never counted as zero). Free vendors and a person's own key are never priced.
