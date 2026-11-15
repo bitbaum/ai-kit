@@ -7,6 +7,10 @@ Application adoption and deployment evidence are tracked separately.
 
 ## Unreleased
 
+## 1.30.0
+
+- **What the paid calls cost.** `PRICE_LIST` (`src/prices.ts`): USD per 1M tokens for the paid models the fleet may call (OpenAI embeddings, xAI Grok, Google Gemini, Anthropic Claude), each row naming the vendor page it was read from and the day (2026-11-15). `priceOf`, `costOf`. `summariseUsage` tallies gain `costUSD` (paid, platform-key, answered calls priced from their logged tokens) and `unpriced` (paid answered calls with no price or no token count: said, never counted as zero). Free vendors and a person's own key are never priced.
+
 ## 1.29.0
 
 - **What a call was for.** `WalkOptions.feature` (and `CompleteOptions.feature`, with `CompleteOptions.app` now typed too) is written to the usage log beside the app; `summariseUsage` lists each app's `features`, busiest first. On 14 Nov 2026 Solon spent Groq's whole free day before 09:10 UTC with nobody using any app, and the log could say which app but not what for. A call that names nothing still counts for its app.
