@@ -32,6 +32,7 @@
  * missing (a browser, an edge runtime, an old Node) the file sink is simply off.
  */
 import type { Link } from "./chain.js";
+import { costOf } from "./prices.js";
 
 export type UsageOutcome = "served" | "failed" | "refused";
 
@@ -230,6 +231,16 @@ export interface UsageTally {
   outputTokens: number;
   /** When this last served, epoch ms; null if it never did in the window. */
   lastServedAt: number | null;
+  /**
+   * Estimated dollars for the server's PAID answered calls (./prices). An
+   * estimate from the logged tokens and the vendor's published price.
+   */
+  costUSD: number;
+  /**
+   * Paid answered calls that could not be priced: no price for the model, or
+   * no token count on the line. Never folded into `costUSD` as zero.
+   */
+  unpriced: number;
   /** The most recent failure or refusal: what, and when. */
   lastProblem: {
     at: number;
@@ -276,6 +287,8 @@ const blank = (): UsageTally => ({
   outputTokens: 0,
   lastServedAt: null,
   lastProblem: null,
+  costUSD: 0,
+  unpriced: 0,
 });
 
 function add(tally: UsageTally, e: UsageEvent): void {
@@ -284,6 +297,12 @@ function add(tally: UsageTally, e: UsageEvent): void {
   tally.outputTokens += Math.max(0, e.outputTokens ?? 0);
   if (e.outcome === "served") {
     if (tally.lastServedAt === null || e.t > tally.lastServedAt) tally.lastServedAt = e.t;
+    if (e.paid && !e.byok) {
+      const tokens = (e.inputTokens ?? 0) + (e.outputTokens ?? 0);
+      const cost = tokens > 0 ? costOf(e.provider, e.model, e.inputTokens, e.outputTokens) : null;
+      if (cost === null) tally.unpriced += 1;
+      else tally.costUSD += cost;
+    }
   } else if (!tally.lastProblem || e.t >= tally.lastProblem.at) {
     tally.lastProblem = {
       at: e.t,

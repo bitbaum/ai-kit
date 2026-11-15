@@ -631,6 +631,9 @@ With the variable unset, `/opt/fleet/ai-usage` is used when it exists
 Pass `feature` ("law-translate", "chat") to `walkChain`, `complete` or
 `transcribe` and the line says what the call was for; `summariseUsage`
 groups each app's calls by it (`apps[i].features`).
+Every tally also carries `costUSD`, an estimate for the server's paid calls
+from their tokens and `PRICE_LIST` (each price names its source page and the
+day it was read), and `unpriced`, the paid calls it could not price.
 
 ```ts
 import { readUsageDay, summariseUsage } from "@bitbaum/ai-kit";
