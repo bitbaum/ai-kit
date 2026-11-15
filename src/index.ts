@@ -210,6 +210,17 @@ export {
   rateLimitMessage,
 } from "./limits.js";
 
+// What a person types: a brief is fitted to the model's budget, never refused,
+// and a request that truly cannot be used says what to change (see ./input.ts).
+export {
+  type FittedText,
+  type InputIssue,
+  type ExplainOptions,
+  PROMPT_TEXT_MAX_CHARS,
+  fitPromptText,
+  explainInputIssues,
+} from "./input.js";
+
 export {
   type QuotaScope,
   type QuotaWindow,
