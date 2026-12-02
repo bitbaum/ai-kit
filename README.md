@@ -604,6 +604,48 @@ back as `isError`, a JSON-RPC error as an `McpError` with its code. No OAuth
 flow here: that is the product's, with its own consent screen, and the token
 it ends with is what this client takes.
 
+## A monthly allowance in CHF, and a person's own key (`allowance`, `key-vault`)
+
+A plan includes an allowance in Swiss francs. The meter counts what a call costs us (micro-CHF, integers), never tokens, and the person sees a percentage, a notice at 80% and at 100%, and the reset date. Past 100% the next answer comes from the free model with one line and one button. Nothing is ever billed extra. A person's own key is not our bill: its calls are never counted or capped.
+
+`openai/gpt-oss-120b` is priced at $0.33 in / $0.71 out per 1M tokens and is the only model enabled. A model with no price row, or not listed in `enabledModels`, is not called.
+
+```ts
+// server
+import { createMeter, routeCall } from "@bitbaum/ai-kit/allowance";
+import { createKeyVault } from "@bitbaum/ai-kit/key-vault";
+
+const meter = createMeter(
+  {
+    usdToChf: 0.8, // example: set today's rate yourself, the kit does not guess one
+    plans: { free: { allowanceChf: 0 }, pro: { allowanceChf: 4 } },
+    // enabledModels: ["openai/gpt-oss-120b"], // the default
+  },
+  usageStore, // { get(actorId, periodId), add(actorId, periodId, microChf) } over your table
+);
+const vault = createKeyVault({ store: keyRows, secret: process.env.BYOK_SECRET }); // AES-256-GCM
+
+const own = await vault.open(userId); // null when no key is saved
+const answer = await routeCall({
+  meter,
+  actorId: userId,
+  planId,
+  own: own ? () => callWithKey(own) : null,
+  paid: async (model) => ({ result, model, inputTokens, outputTokens }),
+  free: () => callFreeChain(),
+});
+// answer.route: "plan" | "own-key" | "free"; answer.fallback: null or { reason, action: "get-plan" | "update-key" }
+```
+
+```tsx
+// browser
+import { UsageMeter, FallbackBanner } from "@bitbaum/ai-kit/allowance-react";
+<UsageMeter status={status} onGetPlan={openPlans} />;
+{answer.fallback && <FallbackBanner fallback={answer.fallback} onAction={(a) => (a === "update-key" ? openKeySheet() : openPlans())} />}
+```
+
+`UsageStore` is atomic-increment persistence you provide (Heidi's `usage_meter` table with `kind = "chf"` fits). `KeyRecordStore` holds one row per person; the key is sealed per person, never returned (`describe()` gives `{ vendor, last4 }`), and `open()` is for the server call only. A 402/429 from the platform's provider falls back to free and offers "Get a plan"; 401/402/403/429 on the person's own key falls back to free and offers "Update key".
+
 ## What it deliberately does not ship
 
 **~~An HTTP client.~~** It ships one now — see [`complete()`](#make-the-call--complete-owns-the-fetch).
