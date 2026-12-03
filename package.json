@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/ai-kit",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://github.com/bitbaum/ai-kit#readme",
@@ -24,7 +24,9 @@
     "usage",
     "fair-share",
     "groq",
-    "openrouter"
+    "openrouter",
+    "allowance",
+    "byok"
   ],
   "type": "module",
   "sideEffects": false,
@@ -99,13 +101,25 @@
     "./images": {
       "types": "./dist/images.d.ts",
       "default": "./dist/images.js"
+    },
+    "./allowance": {
+      "types": "./dist/allowance.d.ts",
+      "default": "./dist/allowance.js"
+    },
+    "./allowance-react": {
+      "types": "./dist/allowance-react.d.ts",
+      "default": "./dist/allowance-react.js"
+    },
+    "./key-vault": {
+      "types": "./dist/key-vault.d.ts",
+      "default": "./dist/key-vault.js"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist-cjs/package.json', JSON.stringify({type:'commonjs'})+'\\n')\"",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/*.test.js && vitest run --maxWorkers=2",
     "check:catalog": "pnpm run build && node scripts/check-catalog.mjs",
     "check:vision": "pnpm run build && node scripts/probe-vision.mjs",
     "smoke": "pnpm run build && node scripts/smoke.mjs",
@@ -121,7 +135,12 @@
     "globals": "^17.14.0",
     "prettier": "3.9.10",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.2"
+    "typescript-eslint": "^8.72.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.2.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

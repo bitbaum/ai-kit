@@ -9,6 +9,11 @@ Application adoption and deployment evidence are tracked separately.
 
 - **A brief is fitted, never refused; a refusal says what to change** (`input`). On 15 Nov 2026 a pasted chat (~1,500 characters) in OrangeCat's "What would you like to write about?" box answered "Invalid request": the route capped the topic at 300 characters and replied with the bare phrase. `fitPromptText(text, max = PROMPT_TEXT_MAX_CHARS)` keeps text whole when it fits (12,000 characters by default) and otherwise keeps its beginning and end around a marker saying how much was left out. `explainInputIssues(issuesOrZodError, { labels, input })` turns validation issues (zod v3/v4 or alike) into sentences naming the field, its length, the limit and the fix, and never returns a bare "Invalid request".
 
+## 1.32.0
+
+- **A monthly allowance in CHF, a person's own key** (`allowance`, `allowance-react`, `key-vault`). Heidi's per-person `usage_meter` lifted into the kit and counted in francs, not tokens: `createMeter`, `routeCall`, `periodOf`, `costMicroChf`, a `UsageStore` the app implements. `openai/gpt-oss-120b` is priced at $0.33 in / $0.71 out per 1M and is the only model enabled; a model with no price or not in `enabledModels` is never called. Over 100%, or a 402/429 from the provider, answers from the free model with a `Fallback` carrying ONE action (`get-plan` or `update-key`); never billed extra. `UsageMeter` (percentage bar, notices at 80% and 100%, reset date) and `FallbackBanner` in React. `createKeyVault`: a person's key sealed with AES-256-GCM per person, `describe()` returns only vendor and last four characters, own-key calls skip the allowance.
+- Dev: `vitest` runs `test/vitest`; the existing `node --test` suite is unchanged.
+
 ## 1.30.0
 
 - **What the paid calls cost.** `PRICE_LIST` (`src/prices.ts`): USD per 1M tokens for the paid models the fleet may call (OpenAI embeddings, xAI Grok, Google Gemini, Anthropic Claude), each row naming the vendor page it was read from and the day (2026-11-15). `priceOf`, `costOf`. `summariseUsage` tallies gain `costUSD` (paid, platform-key, answered calls priced from their logged tokens) and `unpriced` (paid answered calls with no price or no token count: said, never counted as zero). Free vendors and a person's own key are never priced.
