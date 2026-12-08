@@ -135,12 +135,36 @@ export type Provider = {
   paid?: boolean;
   /** The app prefix this row was built for (withEnvPrefix); the app a call spends for. */
   envPrefix?: string;
+  /**
+   * The most output tokens to ask of a model at this vendor, by model id:
+   * `{ "example-model": 950 }`.
+   *
+   * For a model whose vendor allows fewer output tokens per minute than the
+   * caller asks for in one answer. Groq's free tier gives some models 1,000
+   * output tokens a minute; a request for 1,500 is refused as too large, and
+   * the walk moves on, so that link never answers at all. With a cap the link
+   * is asked for what it can give. The caller's `maxTokens` stays the
+   * ceiling: the cap only lowers it, for that link (`linkMaxTokens`).
+   */
+  maxOutputTokens?: Record<string, number>;
 };
 
 export type Env = Record<string, string | undefined>;
 
 /** One attempt: a model at a provider. */
 export type Link = { provider: Provider; model: string };
+
+/**
+ * The `max_tokens` to send to one link: the caller's, lowered to the link's
+ * cap (`Provider.maxOutputTokens`) where it has one. With no caller value a
+ * capped link still sends its cap, so the vendor never assumes a larger
+ * default; an uncapped link sends whatever the caller asked (or nothing).
+ */
+export function linkMaxTokens(link: Link, requested?: number): number | undefined {
+  const cap = link.provider.maxOutputTokens?.[link.model];
+  if (cap === undefined || !Number.isFinite(cap) || cap <= 0) return requested;
+  return requested === undefined ? Math.floor(cap) : Math.min(requested, Math.floor(cap));
+}
 
 function readEnv(env: Env, name: string | undefined): string | undefined {
   if (!name) return undefined;
@@ -188,7 +212,7 @@ export function withEnvPrefix(
  *   groq/llama-3.3-70b-versatile              native
  *   groq/llama-3.1-8b-instant                 text
  *   openai/gpt-oss-20b:free                   native
- *   nvidia/nemotron-3-super-120b-a12b:free    native
+ *   nvidia/nemotron-3-super-120b-a12b:free    native  (free tier retired 2026-12-08)
  *   nvidia/nemotron-3.5-lightning:free        native
  *   google/gemma-4-26b-a4b-it:free            text
  *   nvidia/nemotron-3-nano-30b-a3b:free       text
@@ -299,9 +323,13 @@ export function freeChain(prefix = "AI"): Provider[] {
       // Re-checked 2026-08-25 against the 419-model live catalog. Two entries
       // were retired and are removed here: `openai/gpt-oss-20b:free` — which
       // was FIRST, so the preferred fallback 404'd on every call — and
-      // `nvidia/nemotron-3-nano-30b-a3b:free`. The five below were present.
+      // `nvidia/nemotron-3-nano-30b-a3b:free`.
+      // 2026-12-08: `nvidia/nemotron-3-super-120b-a12b:free` retired too —
+      // OpenRouter answers it with 404 "This model is unavailable for free.
+      // The paid version is available now" (seen live in Loki, where it was
+      // also still offered in the model menu). Removed; the paid slug is not a
+      // free link.
       models: [
-        "nvidia/nemotron-3-super-120b-a12b:free",
         "nvidia/nemotron-3.5-lightning:free",
         "google/gemma-4-26b-a4b-it:free",
         "cohere/north-mini-code:free",

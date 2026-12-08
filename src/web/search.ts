@@ -79,7 +79,7 @@ export async function webSearch(
           failure: {
             kind: "not_configured",
             reason:
-              "No search backend is configured (set SEARXNG_URL, BRAVE_SEARCH_API_KEY or TAVILY_API_KEY).",
+              "No search backend is configured (set SEARXNG_URL, BRAVE_SEARCH_API_KEY or BRAVE_API_KEY, or TAVILY_API_KEY).",
           },
         },
       ],

@@ -1,5 +1,31 @@
 # ai-kit
 
+## Connected providers
+
+`@bitbaum/ai-kit/connections` defines portable connection descriptions, app grants,
+usage and reservations. The host keeps credentials in its existing encrypted
+vault. Discovery names the app where a connection was added without returning a
+key or another app's permissions. Authenticate `ownerId` and `appId` on the server;
+never accept them as unverified request fields or link separate accounts by email.
+
+Implement `ConnectionStore.transaction` with a durable per-owner database lock.
+`reserveConnection` checks both the account and app limits before a vendor call;
+`settleConnection` accepts only the gateway's provider receipt. Missing usage or a
+timeout retains the reservation, including across a month boundary. A repeated
+request id never authorizes another paid call. Revoked grants and unapproved
+models cannot spend. Monetary caps require known prices; unknown is never zero.
+
+The gateway must bound input and output and calculate its own reservation ceiling;
+a caller's token estimate is not authority. Provider balances and usage outside
+this gateway are separate and must not be presented as centrally capped.
+
+This source tree also restores the runtime modules from the published 1.37.1
+artifact so releasing the connections API preserves existing consumers' choice,
+provider-wire, plan-key and evaluation exports. Earlier allowance and vault
+exports are retained. Evaluation arms take their concrete model from
+`AI_EVAL_SONNET_MODEL` and `AI_EVAL_OPUS_MODEL`; an unset model fails before a
+cost estimate or paid call instead of pinning a changing provider identifier.
+
 **The AI layer of an app, in one install.** Which model to call, what to do when
 the vendor deletes it, how to walk the fallback and know when none of it worked,
 what to do when you're going too fast, how to share a free tier fairly between
