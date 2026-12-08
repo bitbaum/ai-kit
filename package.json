@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/ai-kit",
-  "version": "1.32.0",
+  "version": "1.38.0",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://github.com/bitbaum/ai-kit#readme",
@@ -113,10 +113,30 @@
     "./key-vault": {
       "types": "./dist/key-vault.d.ts",
       "default": "./dist/key-vault.js"
+    },
+    "./connections": {
+      "types": "./dist/connections.d.ts",
+      "default": "./dist/connections.js"
+    },
+    "./choice": {
+      "types": "./dist/choice.d.ts",
+      "default": "./dist/choice.js"
+    },
+    "./plan-keys": {
+      "types": "./dist/plan-keys.d.ts",
+      "default": "./dist/plan-keys.js"
+    },
+    "./wire": {
+      "types": "./dist/wire.d.ts",
+      "default": "./dist/wire.js"
+    },
+    "./eval": {
+      "types": "./dist/eval/index.d.ts",
+      "default": "./dist/eval/index.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist-cjs/package.json', JSON.stringify({type:'commonjs'})+'\\n')\"",
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').chmodSync('dist/cli.js',0o755)\" && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist-cjs/package.json', JSON.stringify({type:'commonjs'})+'\\n')\"",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/*.test.js && vitest run --maxWorkers=2",
@@ -154,5 +174,8 @@
     "react": {
       "optional": true
     }
+  },
+  "bin": {
+    "ai-kit": "./dist/cli.js"
   }
 }

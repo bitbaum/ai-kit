@@ -49,7 +49,13 @@ export {
   type WebSearchDeps,
 } from "./search.js";
 
-export { searxngProvider, braveProvider, tavilyProvider, defaultProviders } from "./providers.js";
+export {
+  searxngProvider,
+  braveProvider,
+  tavilyProvider,
+  defaultProviders,
+  webSearchConfigured,
+} from "./providers.js";
 
 export {
   gdeltProvider,

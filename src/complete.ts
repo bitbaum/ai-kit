@@ -57,9 +57,10 @@
  */
 
 import { reasoningBody } from "./reasoning.js";
-import type { Env, Link, Provider } from "./chain.js";
+import { linkMaxTokens, type Env, type Link, type Provider } from "./chain.js";
 import type { HealthTracker } from "./health.js";
 import { classifyRateLimit, retryAfterSeconds, type RateLimitKind } from "./limits.js";
+import { refusesSampling } from "./wire.js";
 import { readQuota, readingFromRefusal, type QuotaReading } from "./meter.js";
 import { parseTextToolCalls, stripToolCallLines, toolNamesFrom } from "./tool-protocol.js";
 import { walkLinks, walkChain, type WalkOptions } from "./walk.js";
@@ -403,7 +404,7 @@ async function callLink(
   const body: Record<string, unknown> = {
     model: link.model,
     messages: options.messages,
-    ...(options.maxTokens === undefined ? {} : { max_tokens: options.maxTokens }),
+    ...maxTokensBody(link, options.maxTokens),
     ...(options.temperature === undefined ? {} : { temperature: options.temperature }),
     ...(options.tools === undefined ? {} : { tools: options.tools }),
     ...reasoningBody(link, options.reasoning),
@@ -462,6 +463,11 @@ async function callLink(
   report(readQuota(res.headers, link));
 
   if (!res.ok) {
+    // A model that refuses sampling parameters (current Claude models refuse
+    // any `temperature`) is asked once more, on this same link, without it.
+    if (options.temperature !== undefined && refusesSampling(res.status, text)) {
+      return callLink(link, { ...options, temperature: undefined }, key);
+    }
     if (res.status === 429) {
       const kind = classifyRateLimit(text);
       const retryAfter = retryAfterSeconds(text);
@@ -575,4 +581,10 @@ export function sightedOptions<T extends WalkOptions & { messages: ChatMessage[]
   }
 
   return { ...options, chain: sighted };
+}
+
+/** `max_tokens` for this link: the caller's, lowered to the link's cap (chain.ts). */
+function maxTokensBody(link: Link, requested?: number): { max_tokens?: number } {
+  const value = linkMaxTokens(link, requested);
+  return value === undefined ? {} : { max_tokens: value };
 }

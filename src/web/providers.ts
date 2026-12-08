@@ -160,7 +160,9 @@ export function searxngProvider(env: WebEnv, doFetch: Fetch = globalThis.fetch):
 // ── Brave ──────────────────────────────────────────────────────────────────
 
 export function braveProvider(env: WebEnv, doFetch: Fetch = globalThis.fetch): SearchProvider {
-  const key = env.BRAVE_SEARCH_API_KEY?.trim();
+  // The fleet's shared key file names it BRAVE_API_KEY (loki scripts/hetzner/fleet-keys.conf);
+  // until 1.35 this read only BRAVE_SEARCH_API_KEY, so a box with the key never searched Brave.
+  const key = (env.BRAVE_SEARCH_API_KEY || env.BRAVE_API_KEY)?.trim();
   return {
     name: "brave",
     configured: () => Boolean(key),
@@ -170,7 +172,10 @@ export function braveProvider(env: WebEnv, doFetch: Fetch = globalThis.fetch): S
           ok: false,
           provider: "brave",
           query,
-          failure: { kind: "not_configured", reason: "BRAVE_SEARCH_API_KEY is not set." },
+          failure: {
+            kind: "not_configured",
+            reason: "Neither BRAVE_SEARCH_API_KEY nor BRAVE_API_KEY is set.",
+          },
         };
       }
       const url = new URL("https://api.search.brave.com/res/v1/web/search");
@@ -291,3 +296,12 @@ export function defaultProviders(env: WebEnv, doFetch: Fetch = globalThis.fetch)
 }
 
 export { DEFAULT_LIMIT, DEFAULT_TIMEOUT_MS, MAX_LIMIT };
+
+/**
+ * Whether any backend `defaultProviders` reads is configured. An app asks this
+ * instead of listing the variable names itself: three apps had copied the list,
+ * and every copy missed BRAVE_API_KEY.
+ */
+export function webSearchConfigured(env: WebEnv): boolean {
+  return defaultProviders(env).length > 0;
+}

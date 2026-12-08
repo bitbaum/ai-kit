@@ -36,6 +36,7 @@
  * settings UI. Nothing here makes a network call or stores a key.
  */
 import type { Env, Link, Provider } from "./chain.js";
+import { wireModelId } from "./wire.js";
 
 export type ByokVendorId =
   | "openrouter"
@@ -246,11 +247,13 @@ export function byokChain(
 ): { chain: Link[]; env: Env; extraHeaders?: Record<string, string> } {
   const vendor = byokVendor(config.vendor);
   if (!vendor) throw new Error(`Unknown BYOK vendor: ${config.vendor}`);
+  // The vendor's own spelling: a dotted catalogue id 404s at Anthropic (wire.ts).
+  const model = wireModelId(vendor.id, config.model);
   const provider: Provider = {
     id: vendor.id,
     baseUrl: vendor.baseUrl,
     keyEnv: KEY_ENV,
-    models: [config.model],
+    models: [model],
     // A reader's own key is metered by their own vendor account, not by any
     // fair-share here. `byok` is what the bookkeeping checks; `dailyTokens` is
     // 0, not Infinity, so a caller that sums it anyway adds nothing (Infinity
@@ -260,7 +263,7 @@ export function byokChain(
     ...(vendor.routed ? { routed: true } : {}),
   };
   return {
-    chain: [{ provider, model: config.model }],
+    chain: [{ provider, model }],
     env: { [KEY_ENV]: config.apiKey },
     ...(vendor.wantsAttribution && site
       ? { extraHeaders: { "HTTP-Referer": site.url, "X-Title": site.title } }
